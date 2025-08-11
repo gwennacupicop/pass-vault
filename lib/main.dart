@@ -53,7 +53,7 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
     setState(() {
       _isDarkMode = value;
     });
-    
+
     // Save preference asynchronously without blocking UI
     await ThemeManager.setDarkMode(value);
   }
@@ -68,13 +68,15 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
   @override
   Widget build(BuildContext context) {
     final Color primaryColor = ThemeManager.getColorByName(_themeColor);
-    
+
     return MaterialApp(
       key: ValueKey(_restartKey),
       navigatorKey: _navigatorKey,
       title: 'Pass Vault',
       debugShowCheckedModeBanner: false,
-      theme: _isDarkMode ? _buildDarkTheme(primaryColor) : _buildLightTheme(primaryColor),
+      theme: _isDarkMode
+          ? _buildDarkTheme(primaryColor)
+          : _buildLightTheme(primaryColor),
       home: SplashScreen(
         primaryColor: primaryColor,
         child: AuthFlow(
@@ -135,14 +137,6 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
           }
           return Colors.grey.withOpacity(0.3);
         }),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
-        titleTextStyle: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 18,
-        ),
       ),
     );
   }
@@ -222,14 +216,6 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
         }),
         splashRadius: 20,
       ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF2C2C2C),
-        titleTextStyle: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 18,
-        ),
-      ),
     );
   }
 }
@@ -297,6 +283,8 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
   bool _pinEnabled = false;
   bool _fingerprintEnabled = false;
   late bool _isDarkMode;
+  final Map<int, bool> _passwordVisibility = {};
+  final Map<int, bool> _expandedCards = {};
 
   @override
   void initState() {
@@ -314,6 +302,12 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
         _isDarkMode = widget.isDarkMode;
       });
     }
+    // Also handle theme color changes
+    if (oldWidget.themeColor != widget.themeColor) {
+      setState(() {
+        // Force rebuild when theme color changes
+      });
+    }
   }
 
   Future<void> _loadSettingsPreferences() async {
@@ -324,7 +318,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
       // If fingerprint is enabled, show fingerprint as enabled
       // Check both old and new preference formats
       _fingerprintEnabled = (prefs.getBool('fingerprintEnabled') ?? false) ||
-                          (prefs.getBool('fingerprint_enabled') ?? false);
+          (prefs.getBool('fingerprint_enabled') ?? false);
     });
   }
 
@@ -332,11 +326,12 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
     final prefs = await SharedPreferences.getInstance();
     if (!value) {
       // Prepare warning message based on fingerprint status
-      String warningText = 'Are you sure you want to disable PIN authentication?';
+      String warningText =
+          'Are you sure you want to disable PIN authentication?';
       if (_fingerprintEnabled) {
         warningText += ' This will also disable fingerprint authentication.';
       }
-      
+
       // Show confirmation dialog before disabling PIN
       showDialog(
         context: context,
@@ -356,7 +351,8 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 await prefs.setBool('hasPin', false);
                 // Clear fingerprint preferences when disabling PIN
                 await prefs.remove('fingerprintEnabled');
-                await prefs.remove('fingerprint_enabled'); // Remove old key format
+                await prefs
+                    .remove('fingerprint_enabled'); // Remove old key format
                 setState(() {
                   _pinEnabled = false;
                   _fingerprintEnabled = false;
@@ -383,7 +379,8 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
           builder: (context) => AlertDialog(
             backgroundColor: Theme.of(context).dialogBackgroundColor,
             title: const Text('Enable PIN'),
-            content: const Text('PIN authentication will be enabled. You will need to set up your PIN.'),
+            content: const Text(
+                'PIN authentication will be enabled. You will need to set up your PIN.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -399,7 +396,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                   await prefs.remove('pinHash');
                   await prefs.remove('isAuthenticated');
                   await prefs.remove('authenticationBypassTime');
-                  
+
                   setState(() {
                     _pinEnabled = true;
                   });
@@ -422,7 +419,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
     setState(() {
       _isDarkMode = value;
     });
-    
+
     // Call parent callback to update the overall app state
     widget.onDarkModeToggle(value);
   }
@@ -430,10 +427,11 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
   Future<void> _toggleFingerprintSetting(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     if (!_pinEnabled) {
-      _showInfoDialog('PIN Required', 'You must enable PIN authentication before enabling fingerprint authentication.');
+      _showInfoDialog('PIN Required',
+          'You must enable PIN authentication before enabling fingerprint authentication.');
       return;
     }
-    
+
     if (!value) {
       // Disable fingerprint - remove ALL fingerprint preferences
       await prefs.remove('fingerprintEnabled');
@@ -469,20 +467,21 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
 
   Future<void> _resetPin() async {
     final prefs = await SharedPreferences.getInstance();
-    
+
     // First check if PIN is enabled
     if (!_pinEnabled) {
-      _showInfoDialog('PIN Not Enabled', 'Please enable PIN authentication first.');
+      _showInfoDialog(
+          'PIN Not Enabled', 'Please enable PIN authentication first.');
       return;
     }
-    
+
     // Check if PIN exists
     final existingPin = prefs.getString('user_pin');
     if (existingPin == null || existingPin.isEmpty) {
       _showInfoDialog('No PIN Set', 'No PIN code is currently set up.');
       return;
     }
-    
+
     // Show confirmation dialog
     showDialog(
       context: context,
@@ -511,7 +510,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
   void _showPinVerificationDialog() {
     String enteredPin = '';
     String errorMessage = '';
-    
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -559,21 +558,22 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                   });
                   return;
                 }
-                
+
                 // Verify PIN by hashing the entered PIN and comparing with stored hash
                 final prefs = await SharedPreferences.getInstance();
                 final storedPin = prefs.getString('user_pin');
-                
+
                 if (storedPin == null) {
                   setDialogState(() {
                     errorMessage = 'No PIN found';
                   });
                   return;
                 }
-                
+
                 // Hash the entered PIN to compare with stored hash
-                final hashedEnteredPin = sha256.convert(utf8.encode(enteredPin)).toString();
-                
+                final hashedEnteredPin =
+                    sha256.convert(utf8.encode(enteredPin)).toString();
+
                 if (hashedEnteredPin == storedPin) {
                   Navigator.pop(context);
                   _showPinResetRestartDialog();
@@ -598,12 +598,13 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
       builder: (context) => AlertDialog(
         backgroundColor: Theme.of(context).dialogBackgroundColor,
         title: const Text('PIN Reset Complete'),
-        content: const Text('Your PIN has been reset. You will now be redirected to set up a new PIN.'),
+        content: const Text(
+            'Your PIN has been reset. You will now be redirected to set up a new PIN.'),
         actions: [
           TextButton(
             onPressed: () async {
               Navigator.pop(context);
-              
+
               // Clear all PIN-related and authentication preferences
               final prefs = await SharedPreferences.getInstance();
               await prefs.remove('user_pin');
@@ -611,12 +612,12 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
               await prefs.remove('isAuthenticated');
               await prefs.remove('authenticationBypassTime');
               // Keep hasPin=true so PIN setup will be triggered
-              
+
               // Close the drawer first
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
               }
-              
+
               // Navigate directly to the PIN setup screen
               _navigateToPinSetup();
             },
@@ -647,90 +648,18 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
     );
   }
 
-  void _showThemeColorDialog() {
-    String selectedColor = widget.themeColor;
-    
+  void _showThemeColorDialog() async {
+    // Get the current theme directly from SharedPreferences to ensure it's up-to-date
+    final currentTheme = await ThemeManager.getThemeColor();
+
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: Theme.of(context).dialogBackgroundColor,
-          titlePadding: EdgeInsets.zero,
-          contentPadding: const EdgeInsets.all(24),
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-          ),
-          title: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
-              ),
-            ),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Choose Theme Color',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-              ],
-            ),
-          ),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.6,
-              ),
-              child: Scrollbar(
-                thumbVisibility: true,
-                thickness: 8.0,
-                radius: const Radius.circular(4),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: ThemeManager.themeColors.entries.map((entry) {
-                      return ListTile(
-                        leading: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: entry.value,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        title: Text(entry.key),
-                        trailing: selectedColor == entry.key ? const Icon(Icons.check) : null,
-                        onTap: () {
-                          setDialogState(() {
-                            selectedColor = entry.key;
-                          });
-                          widget.onThemeColorChange(entry.key);
-                          Navigator.pop(context);
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      builder: (BuildContext dialogContext) {
+        return _ThemeColorDialogWidget(
+          currentTheme: currentTheme,
+          onThemeChanged: widget.onThemeColorChange,
+        );
+      },
     );
   }
 
@@ -743,15 +672,16 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
         contentPadding: const EdgeInsets.all(24),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(12)),
-        ),          title: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
-              ),
+        ),
+        title: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(12),
+              topRight: Radius.circular(12),
             ),
+          ),
           child: Row(
             children: [
               const Expanded(
@@ -781,7 +711,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
               'Pass Vault is a secure and elegant password manager designed to keep your digital credentials safe and easily accessible. Built with Flutter and featuring a sophisticated customizable theme, this application provides a seamless user experience across all your devices.',
               style: TextStyle(
                 fontSize: 14,
-                color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
                 height: 1.4,
               ),
               textAlign: TextAlign.justify,
@@ -791,14 +723,18 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
               'The app features robust security with PIN authentication, fingerprint verification, and encrypted local storage. With its intuitive interface and comprehensive password management capabilities, Pass Vault ensures your sensitive information remains protected while being conveniently accessible whenever you need it.',
               style: TextStyle(
                 fontSize: 14,
-                color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
                 height: 1.4,
               ),
               textAlign: TextAlign.justify,
             ),
             const SizedBox(height: 24),
             Divider(
-              color: Theme.of(context).brightness == Brightness.dark ? Colors.grey[600] : Colors.grey[400],
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.grey[600]
+                  : Colors.grey[400],
             ),
             const SizedBox(height: 16),
             Center(
@@ -807,7 +743,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black87,
                 ),
               ),
             ),
@@ -817,7 +755,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 'Perlene Grace Hubac\nElmerio Talara\n\nBohol Island State University - Main Campus\n\n2025',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white70
+                      : Colors.black54,
                   height: 1.3,
                 ),
                 textAlign: TextAlign.center,
@@ -829,9 +769,28 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
     );
   }
 
+  // Helper function to extract domain from website name
+  String _extractDomain(String website) {
+    String domain = website.toLowerCase().trim();
+
+    // Remove common prefixes
+    domain = domain.replaceAll(RegExp(r'^(https?://)?(www\.)?'), '');
+
+    // Remove paths and query parameters
+    domain = domain.split('/')[0].split('?')[0];
+
+    // If it doesn't contain a dot, assume it's just the domain name and add .com
+    if (!domain.contains('.') && domain.isNotEmpty) {
+      domain = '$domain.com';
+    }
+
+    return domain;
+  }
+
   // Load passwords from database
   Future<void> _loadPasswords() async {
-    final List<Map<String, dynamic>> passwords = await _databaseHelper.queryAllPasswords();
+    final List<Map<String, dynamic>> passwords =
+        await _databaseHelper.queryAllPasswords();
     setState(() {
       _entries.clear();
       _entries.addAll(passwords.map((p) => PasswordEntry.fromMap(p)).toList());
@@ -845,12 +804,12 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
       _maxUsernameWidth = 0;
       return;
     }
-    
+
     _maxUsernameWidth = 0;
     final textPainter = TextPainter(
       textDirection: TextDirection.ltr,
     );
-    
+
     for (final entry in _entries) {
       textPainter.text = TextSpan(
         text: entry.username,
@@ -861,22 +820,23 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
         _maxUsernameWidth = textPainter.width;
       }
     }
-    
+
     // Add some padding and ensure minimum width
     _maxUsernameWidth = (_maxUsernameWidth + 16).clamp(80.0, 120.0);
   }
 
-  Future<void> _addEntry(String website, String username, String password) async {
+  Future<void> _addEntry(
+      String website, String username, String password) async {
     final newEntry = PasswordEntry(
       website: website,
       username: username,
       password: password,
     );
-    
+
     // Insert into database
     final id = await _databaseHelper.insertPassword(newEntry.toMap());
     newEntry.id = id;
-    
+
     setState(() {
       _entries.add(newEntry);
       _calculateMaxUsernameWidth();
@@ -967,7 +927,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: () async {
-                    if (website.isNotEmpty && username.isNotEmpty && password.isNotEmpty) {
+                    if (website.isNotEmpty &&
+                        username.isNotEmpty &&
+                        password.isNotEmpty) {
                       // Update in database
                       final updatedEntry = PasswordEntry(
                         id: _entries[index].id,
@@ -975,8 +937,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                         username: username,
                         password: password,
                       );
-                      await _databaseHelper.updatePassword(updatedEntry.toMap());
-                      
+                      await _databaseHelper
+                          .updatePassword(updatedEntry.toMap());
+
                       setState(() {
                         _entries[index].website = website;
                         _entries[index].username = username;
@@ -1068,6 +1031,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
       ),
     );
   }
+
   void _showAddEntryDialog() {
     String website = '';
     String username = '';
@@ -1149,7 +1113,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: () async {
-                    if (website.isNotEmpty && username.isNotEmpty && password.isNotEmpty) {
+                    if (website.isNotEmpty &&
+                        username.isNotEmpty &&
+                        password.isNotEmpty) {
                       await _addEntry(website, username, password);
                       Navigator.pop(context);
                     }
@@ -1173,7 +1139,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
   void _showDetailDialog(int index) {
     final entry = _entries[index];
     bool showPasswordInDialog = false;
-    
+
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -1226,8 +1192,8 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: Theme.of(context).brightness == Brightness.dark 
-                          ? Colors.white 
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
                           : Colors.black87,
                     ),
                   ),
@@ -1255,21 +1221,21 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark 
-                      ? Colors.grey[800] 
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[800]
                       : Colors.grey[100],
                   border: Border.all(
-                    color: Theme.of(context).brightness == Brightness.dark 
-                        ? Colors.grey[600]! 
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[600]!
                         : Colors.grey[300]!,
                   ),
                 ),
                 child: SelectableText(
                   entry.username,
                   style: TextStyle(
-                    fontSize: 16, 
-                    color: Theme.of(context).brightness == Brightness.dark 
-                        ? Colors.white 
+                    fontSize: 16,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
                         : Colors.black,
                   ),
                 ),
@@ -1283,15 +1249,17 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: Theme.of(context).brightness == Brightness.dark 
-                          ? Colors.white 
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
                           : Colors.black87,
                     ),
                   ),
                   const Spacer(),
                   IconButton(
                     icon: Icon(
-                      showPasswordInDialog ? Icons.visibility_off : Icons.visibility,
+                      showPasswordInDialog
+                          ? Icons.visibility_off
+                          : Icons.visibility,
                       size: 18,
                     ),
                     onPressed: () {
@@ -1305,19 +1273,25 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.copy, size: 18),
-                    onPressed: showPasswordInDialog ? () {
-                      Clipboard.setData(ClipboardData(text: entry.password));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Password copied to clipboard'),
-                          backgroundColor: Theme.of(context).primaryColor,
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    } : null,
+                    onPressed: showPasswordInDialog
+                        ? () {
+                            Clipboard.setData(
+                                ClipboardData(text: entry.password));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content:
+                                    const Text('Password copied to clipboard'),
+                                backgroundColor: Theme.of(context).primaryColor,
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          }
+                        : null,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
-                    color: showPasswordInDialog ? Colors.grey[600] : Colors.grey[400],
+                    color: showPasswordInDialog
+                        ? Colors.grey[600]
+                        : Colors.grey[400],
                   ),
                 ],
               ),
@@ -1326,12 +1300,12 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark 
-                      ? Colors.grey[800] 
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[800]
                       : Colors.grey[100],
                   border: Border.all(
-                    color: Theme.of(context).brightness == Brightness.dark 
-                        ? Colors.grey[600]! 
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.grey[600]!
                         : Colors.grey[300]!,
                   ),
                 ),
@@ -1340,8 +1314,8 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                   style: TextStyle(
                     fontFamily: showPasswordInDialog ? 'monospace' : null,
                     fontSize: 16,
-                    color: Theme.of(context).brightness == Brightness.dark 
-                        ? Colors.white 
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
                         : Colors.black,
                   ),
                 ),
@@ -1409,7 +1383,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 ],
               ),
             ),
-            
+
             // Security Section
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1418,7 +1392,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white54 : Colors.black54,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white54
+                      : Colors.black54,
                 ),
               ),
             ),
@@ -1444,7 +1420,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
               onTap: _resetPin,
             ),
             const Divider(),
-            
+
             // Appearance Section
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1453,7 +1429,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white54 : Colors.black54,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white54
+                      : Colors.black54,
                 ),
               ),
             ),
@@ -1464,7 +1442,8 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 width: 48, // Same width as Switch widget
                 height: 48, // Same height as Switch widget
                 alignment: Alignment.center, // Perfect center alignment
-                padding: const EdgeInsets.only(right: 10), // Changed from 9 to 10
+                padding:
+                    const EdgeInsets.only(right: 10), // Changed from 9 to 10
                 child: Container(
                   width: 24,
                   height: 24,
@@ -1493,7 +1472,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white54 : Colors.black54,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white54
+                      : Colors.black54,
                 ),
               ),
             ),
@@ -1503,7 +1484,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
               onTap: _showDeleteAllPasswordsDialog,
             ),
             const Divider(),
-            
+
             // Information Section
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1512,7 +1493,9 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white54 : Colors.black54,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white54
+                      : Colors.black54,
                 ),
               ),
             ),
@@ -1532,111 +1515,470 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   fontStyle: FontStyle.italic,
-                  color: Theme.of(context).brightness == Brightness.dark 
-                      ? Colors.white54 
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white54
                       : const Color(0x80333333),
                 ),
               ),
             )
           : ListView.builder(
-              padding: const EdgeInsets.only(top: 8, bottom: 8), // Same padding for top and bottom
+              padding: const EdgeInsets.only(
+                  top: 8, bottom: 8), // Same padding for top and bottom
               itemCount: _entries.length,
               itemBuilder: (context, index) {
                 final entry = _entries[index];
+                final isPasswordVisible = _passwordVisibility[index] ?? false;
+                final isExpanded = _expandedCards[index] ?? false;
                 return GestureDetector(
-                  onTap: () => _showDetailDialog(index),
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    color: Theme.of(context).brightness == Brightness.dark 
-                        ? const Color(0xFF2C2C2C) 
-                        : const Color(0xFFE0E0E0),
+                  onTap: () {
+                    setState(() {
+                      _expandedCards[index] = !isExpanded;
+                    });
+                  },
+                  child: Container(
+                    margin:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF2C2C2C)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Theme.of(context).primaryColor.withOpacity(0.3),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.black.withOpacity(0.3)
+                              : Colors.grey.withOpacity(0.2),
+                          spreadRadius: 1,
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                        BoxShadow(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.black.withOpacity(0.1)
+                              : Colors.grey.withOpacity(0.1),
+                          spreadRadius: 0,
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 8, left: 12, right: 4),
-                      child: Row(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(entry.website,
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.bold, 
-                                        fontSize: 18,
-                                        color: Theme.of(context).brightness == Brightness.dark 
-                                            ? Colors.white 
-                                            : Colors.black)),
-                                const SizedBox(height: 4),
-                                Row(
+                          // Collapsed state - always visible
+                          Row(
+                            children: [
+                              // Service icon - Website logo or fallback
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Theme.of(context)
+                                          .primaryColor
+                                          .withOpacity(0.3),
+                                      spreadRadius: 0,
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.1),
+                                      spreadRadius: 0,
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(23),
+                                  child: Container(
+                                    color: Colors.white,
+                                    child: entry.website.isNotEmpty
+                                        ? Image.network(
+                                            'https://www.google.com/s2/favicons?domain=${_extractDomain(entry.website)}&sz=64',
+                                            width: 46,
+                                            height: 46,
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+                                              // Fallback to gradient with first letter if logo fails to load
+                                              return Container(
+                                                width: 46,
+                                                height: 46,
+                                                decoration: BoxDecoration(
+                                                  gradient: LinearGradient(
+                                                    colors: [
+                                                      Theme.of(context)
+                                                          .primaryColor,
+                                                      Theme.of(context)
+                                                          .primaryColor
+                                                          .withOpacity(0.75),
+                                                      Theme.of(context)
+                                                          .primaryColor
+                                                          .withOpacity(0.9),
+                                                    ],
+                                                    begin: Alignment.topLeft,
+                                                    end: Alignment.bottomRight,
+                                                    stops: [0.0, 0.5, 1.0],
+                                                  ),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    entry.website[0]
+                                                        .toUpperCase(),
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 20,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      letterSpacing: 0.5,
+                                                      shadows: [
+                                                        Shadow(
+                                                          color: Colors.black
+                                                              .withOpacity(0.4),
+                                                          offset: const Offset(
+                                                              0, 1.5),
+                                                          blurRadius: 3,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            loadingBuilder: (context, child,
+                                                loadingProgress) {
+                                              if (loadingProgress == null)
+                                                return child;
+                                              // Show first letter while loading
+                                              return Container(
+                                                width: 46,
+                                                height: 46,
+                                                decoration: BoxDecoration(
+                                                  gradient: LinearGradient(
+                                                    colors: [
+                                                      Theme.of(context)
+                                                          .primaryColor
+                                                          .withOpacity(0.3),
+                                                      Theme.of(context)
+                                                          .primaryColor
+                                                          .withOpacity(0.2),
+                                                    ],
+                                                    begin: Alignment.topLeft,
+                                                    end: Alignment.bottomRight,
+                                                  ),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    entry.website[0]
+                                                        .toUpperCase(),
+                                                    style: TextStyle(
+                                                      color: Theme.of(context)
+                                                          .primaryColor,
+                                                      fontSize: 18,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          )
+                                        : Container(
+                                            width: 46,
+                                            height: 46,
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  Theme.of(context)
+                                                      .primaryColor,
+                                                  Theme.of(context)
+                                                      .primaryColor
+                                                      .withOpacity(0.8),
+                                                ],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              ),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Center(
+                                              child: Text(
+                                                '?',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              // Service name and username
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    SizedBox(
-                                      width: _maxUsernameWidth,
-                                      child: Text(
-                                        entry.username,
-                                        style: TextStyle(
-                                            fontSize: 14, 
-                                            color: Theme.of(context).brightness == Brightness.dark 
-                                                ? Colors.white70 
-                                                : Colors.black87),
-                                        overflow: TextOverflow.ellipsis,
+                                    Text(
+                                      entry.website.isNotEmpty
+                                          ? entry.website[0].toUpperCase() +
+                                              entry.website
+                                                  .substring(1)
+                                                  .toLowerCase()
+                                          : '',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white
+                                            : Colors.black87,
                                       ),
                                     ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Text(
-                                        entry.showPassword ? entry.password : '**********',
-                                        style: TextStyle(
-                                            fontFamily: 'monospace', 
-                                            fontSize: 14,
-                                            color: Theme.of(context).brightness == Brightness.dark 
-                                                ? Colors.white70 
-                                                : Colors.black87),
-                                        overflow: TextOverflow.ellipsis,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      entry.username,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white70
+                                            : Colors.black54,
                                       ),
                                     ),
                                   ],
                                 ),
+                              ),
+                              // Quick copy username action (collapsed view)
+                              if (!isExpanded)
+                                IconButton(
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                        ClipboardData(text: entry.username));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Username copied'),
+                                        duration: Duration(seconds: 1),
+                                      ),
+                                    );
+                                  },
+                                  icon: Icon(
+                                    Icons.content_copy,
+                                    color: Theme.of(context).primaryColor,
+                                    size: 18,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: BoxConstraints(
+                                      minWidth: 32, minHeight: 32),
+                                ),
+                              // Expansion indicator
+                              Icon(
+                                isExpanded
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                                color: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white70
+                                    : Colors.black54,
+                              ),
+                            ],
+                          ),
+                          // Expanded content
+                          if (isExpanded) ...[
+                            const SizedBox(height: 12),
+                            // Divider
+                            Container(
+                              height: 1,
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white24
+                                  : Colors.black12,
+                            ),
+                            const SizedBox(height: 10),
+                            // Username row with integrated copy
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: RichText(
+                                    text: TextSpan(
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                      children: [
+                                        TextSpan(text: 'Username: '),
+                                        TextSpan(
+                                          text: entry.username,
+                                          style: TextStyle(
+                                              fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                        ClipboardData(text: entry.username));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Username copied'),
+                                        duration: Duration(seconds: 1),
+                                      ),
+                                    );
+                                  },
+                                  icon: Icon(
+                                    Icons.content_copy,
+                                    color: Theme.of(context).primaryColor,
+                                    size: 16,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: BoxConstraints(
+                                      minWidth: 28, minHeight: 28),
+                                ),
                               ],
                             ),
-                          ),
-                          GestureDetector(
-                            onTap: () {}, // Absorb tap events to prevent row dialog from opening
-                            child: Listener(
-                              onPointerDown: (_) => _togglePassword(index, true),
-                              onPointerUp: (_) => _togglePassword(index, false),
-                              onPointerCancel: (_) => _togglePassword(index, false),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                child: Icon(
-                                  entry.showPassword
-                                      ? Icons.visibility
-                                      : Icons.visibility_off,
-                                  color: Colors.grey[600], // Dark gray for visibility on light background
+                            const SizedBox(height: 8),
+                            // Password row with integrated eye and copy
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: RichText(
+                                    text: TextSpan(
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                      children: [
+                                        TextSpan(text: 'Password: '),
+                                        TextSpan(
+                                          text: isPasswordVisible
+                                              ? entry.password
+                                              : '•••••••',
+                                          style: TextStyle(
+                                              fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
+                                const SizedBox(width: 2),
+                                IconButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _passwordVisibility[index] =
+                                          !isPasswordVisible;
+                                    });
+                                  },
+                                  icon: Icon(
+                                    isPasswordVisible
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? Colors.white70
+                                        : Colors.black54,
+                                    size: 16,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: BoxConstraints(
+                                      minWidth: 28, minHeight: 28),
+                                ),
+                                IconButton(
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                        ClipboardData(text: entry.password));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Password copied'),
+                                        duration: Duration(seconds: 1),
+                                      ),
+                                    );
+                                  },
+                                  icon: Icon(
+                                    Icons.content_copy,
+                                    color: Theme.of(context).primaryColor,
+                                    size: 16,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: BoxConstraints(
+                                      minWidth: 28, minHeight: 28),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            // URL row
+                            Text(
+                              'URL: ${entry.website.isNotEmpty ? entry.website[0].toUpperCase() + entry.website.substring(1).toLowerCase() : ''}.com',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black87,
                               ),
                             ),
-                          ),
-                          PopupMenuButton<String>(
-                            onSelected: (value) {
-                              if (value == 'edit') _editEntry(index);
-                              if (value == 'delete') _deleteEntry(index);
-                            },
-                            itemBuilder: (context) => [
-                              const PopupMenuItem(
-                                  value: 'edit', 
-                                  height: 28, // Further reduced height
-                                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2), // Minimal horizontal padding
-                                  child: Text('Edit', style: TextStyle(fontSize: 13))), // Smaller font
-                              const PopupMenuItem(
-                                  value: 'delete', 
-                                  height: 28, // Further reduced height
-                                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2), // Minimal horizontal padding
-                                  child: Text('Delete', style: TextStyle(fontSize: 13))), // Smaller font
-                            ],
-                            icon: const Icon(Icons.more_vert),
-                            padding: EdgeInsets.zero, // Remove padding
-                            offset: const Offset(0, 0), // Remove offset
-                            splashRadius: 20, // Smaller splash radius
-                          ),
+                            const SizedBox(height: 12),
+                            // Action buttons - moved to expanded view only
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                OutlinedButton(
+                                  onPressed: () => _editEntry(index),
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(
+                                      color: Theme.of(context).primaryColor,
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 8),
+                                    minimumSize: Size(60, 32),
+                                  ),
+                                  child: Text(
+                                    'Edit',
+                                    style: TextStyle(
+                                      color: Theme.of(context).primaryColor,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  onPressed: () => _deleteEntry(index),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                    foregroundColor: Colors.white,
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 8),
+                                    minimumSize: Size(60, 32),
+                                  ),
+                                  child: Text(
+                                    'Delete',
+                                    style: TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1650,9 +1992,10 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
       ),
     );
   }
+
   void _showDeleteAllPasswordsDialog() {
     String confirmationText = '';
-    
+
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -1724,10 +2067,12 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: confirmationText == 'DELETE ALL' ? () {
-                Navigator.pop(context);
-                _showFinalDeleteConfirmation();
-              } : null,
+              onPressed: confirmationText == 'DELETE ALL'
+                  ? () {
+                      Navigator.pop(context);
+                      _showFinalDeleteConfirmation();
+                    }
+                  : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).primaryColor,
                 foregroundColor: Colors.white,
@@ -1739,6 +2084,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
       ),
     );
   }
+
   void _showFinalDeleteConfirmation() {
     showDialog(
       context: context,
@@ -1811,7 +2157,7 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
         _entries.clear();
         _calculateMaxUsernameWidth();
       });
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('All passwords deleted successfully'),
@@ -1826,5 +2172,133 @@ class _PasswordManagerHomeState extends State<PasswordManagerHome> {
         ),
       );
     }
+  }
+}
+
+class _ThemeColorDialogWidget extends StatefulWidget {
+  final String currentTheme;
+  final Function(String) onThemeChanged;
+
+  const _ThemeColorDialogWidget({
+    required this.currentTheme,
+    required this.onThemeChanged,
+  });
+
+  @override
+  State<_ThemeColorDialogWidget> createState() =>
+      _ThemeColorDialogWidgetState();
+}
+
+class _ThemeColorDialogWidgetState extends State<_ThemeColorDialogWidget> {
+  late String selectedTheme;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedTheme = widget.currentTheme;
+  }
+
+  @override
+  void didUpdateWidget(_ThemeColorDialogWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentTheme != widget.currentTheme) {
+      setState(() {
+        selectedTheme = widget.currentTheme;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Theme.of(context).dialogBackgroundColor,
+      titlePadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.all(24),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      title: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: Theme.of(context).primaryColor,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(12),
+            topRight: Radius.circular(12),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Choose Theme Color',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+          ],
+        ),
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.6,
+          ),
+          child: Scrollbar(
+            thumbVisibility: true,
+            thickness: 8.0,
+            radius: const Radius.circular(4),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: ThemeManager.themeColors.entries.map((entry) {
+                  final isCurrentlySelected = selectedTheme == entry.key;
+
+                  return ListTile(
+                    leading: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: entry.value,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    title: Text(entry.key),
+                    trailing: isCurrentlySelected
+                        ? const Icon(Icons.check, color: Colors.green)
+                        : null,
+                    onTap: () {
+                      // Update local state immediately for checkmark
+                      setState(() {
+                        selectedTheme = entry.key;
+                      });
+
+                      // Apply theme change
+                      widget.onThemeChanged(entry.key);
+
+                      // Close dialog after a short delay to show the checkmark
+                      Future.delayed(const Duration(milliseconds: 200), () {
+                        if (mounted) {
+                          Navigator.pop(context);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
